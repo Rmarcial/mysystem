@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xadrez</title>
+  <link rel="icon" href="pieces/wN.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="layout">
+    <section class="board-area" aria-label="Tabuleiro">
+      <div class="board-frame">
+        <div id="board" class="board" role="grid" aria-label="Tabuleiro de xadrez"></div>
+        <div id="promotion" class="promotion" hidden>
+          <p>Promover para</p>
+          <div class="promotion-choices" id="promotion-choices"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <header class="title">
+        <h1>Xadrez</h1>
+      </header>
+
+      <div class="status" aria-live="polite">
+        <p id="status" class="status-main">A tua vez</p>
+        <p id="status-note" class="status-note"></p>
+      </div>
+
+      <ol id="moves" class="moves" aria-label="Lances"></ol>
+
+      <div class="controls">
+        <fieldset class="control">
+          <legend>Nível</legend>
+          <div class="segmented" id="level">
+            <label><input type="radio" name="level" value="1"><span>1</span></label>
+            <label><input type="radio" name="level" value="2" checked><span>2</span></label>
+            <label><input type="radio" name="level" value="3"><span>3</span></label>
+            <label><input type="radio" name="level" value="4"><span>4</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="control">
+          <legend>Jogar com</legend>
+          <div class="segmented" id="color">
+            <label><input type="radio" name="color" value="w" checked><span>Brancas</span></label>
+            <label><input type="radio" name="color" value="b"><span>Pretas</span></label>
+          </div>
+        </fieldset>
+
+        <div class="buttons">
+          <button id="new-game" class="btn btn-primary" type="button">Nova partida</button>
+          <button id="resign" class="btn" type="button">Desistir</button>
+        </div>
+      </div>
+
+      <footer class="credits">
+        Peças: <a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">cburnett</a>, CC BY-SA 3.0.
+        Regras: <a href="https://github.com/jhlywa/chess.js">chess.js</a>.
+      </footer>
+    </aside>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

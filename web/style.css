@@ -1,0 +1,402 @@
+@font-face {
+  font-family: "Familjen Grotesk";
+  src: url("fonts/familjen-grotesk-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Familjen Grotesk";
+  src: url("fonts/familjen-grotesk-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  /* Paleta: mesa de pedra num jardim, ao fim da tarde */
+  --fog: #dfe4e6;        /* fundo */
+  --ink: #1c2b33;        /* texto */
+  --muted: #5e6e75;      /* texto secundário */
+  --line: #c3cdd1;       /* divisórias */
+  --sq-light: #ccd6d1;   /* casa clara */
+  --sq-dark: #7d968c;    /* casa escura */
+  --frame: #2f4a52;      /* moldura do tabuleiro */
+  --last: rgba(240, 196, 64, 0.55);  /* último lance */
+  --select: rgba(240, 196, 64, 0.8);
+  --check: #d24a3a;
+
+  --font: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --side-w: 300px;
+  --gap: clamp(20px, 4vw, 56px);
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  background: var(--fog);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; }
+
+/* ---------- layout ---------- */
+
+.layout {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  padding: 24px 16px;
+}
+
+.board-area {
+  --board: min(calc(100vh - 48px), calc(100vw - var(--side-w) - var(--gap) - 32px), 760px);
+  width: var(--board);
+  flex: none;
+}
+
+.side {
+  width: var(--side-w);
+  align-self: stretch;
+  max-height: min(calc(100vh - 48px), 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-block: 4px;
+}
+
+/* ---------- tabuleiro ---------- */
+
+.board-frame {
+  position: relative;
+  padding: 10px;
+  background: var(--frame);
+  border-radius: 6px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: 2px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.sq {
+  position: relative;
+  background: var(--sq-light);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  cursor: default;
+}
+.sq.dark { background: var(--sq-dark); }
+
+.sq.last::before,
+.sq.selected::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--last);
+}
+.sq.selected::before { background: var(--select); }
+
+.sq.check {
+  background-image: radial-gradient(circle, var(--check) 0%, rgba(210, 74, 58, 0.55) 40%, transparent 72%);
+}
+
+.sq:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+  z-index: 2;
+}
+
+.sq.movable { cursor: pointer; }
+
+/* destinos possíveis */
+.sq.target::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28%;
+  height: 28%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(28, 43, 51, 0.28);
+  pointer-events: none;
+}
+.sq.target.capture::after {
+  width: 92%;
+  height: 92%;
+  background: transparent;
+  border: 6px solid rgba(28, 43, 51, 0.28);
+}
+.sq.target { cursor: pointer; }
+
+/* coordenadas dentro das casas da orla */
+.coord {
+  position: absolute;
+  font-size: clamp(9px, 1.5vw, 12px);
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+  color: var(--sq-dark);
+}
+.sq.dark .coord { color: var(--sq-light); }
+.coord.rank { top: 4px; left: 4px; }
+.coord.file { bottom: 4px; right: 5px; }
+
+.piece {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.piece.dragging {
+  position: fixed;
+  inset: auto;
+  z-index: 50;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.25));
+}
+
+.piece.ghost { opacity: 0.35; }
+
+/* ---------- promoção ---------- */
+
+.promotion {
+  position: absolute;
+  inset: 10px;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  background: rgba(28, 43, 51, 0.72);
+  color: #fff;
+  text-align: center;
+  z-index: 20;
+}
+.promotion[hidden] { display: none; }
+.promotion p { margin: 0; font-size: 18px; }
+
+.promotion-choices {
+  display: flex;
+  gap: 10px;
+}
+.promotion-choices button {
+  width: clamp(56px, 11vw, 88px);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sq-light);
+  cursor: pointer;
+  padding: 8px;
+}
+.promotion-choices button:hover,
+.promotion-choices button:focus-visible {
+  background: #fff;
+  outline: 3px solid var(--last);
+}
+.promotion-choices img { width: 100%; height: 100%; display: block; }
+
+/* ---------- painel lateral ---------- */
+
+.title h1 {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.status {
+  min-height: 52px;
+}
+.status-main {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.status-note {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.status-main.thinking::after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 10px;
+  border-radius: 50%;
+  background: var(--sq-dark);
+  vertical-align: middle;
+  animation: pulse 1s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+/* folha de lances */
+.moves {
+  flex: 1;
+  min-height: 120px;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  counter-reset: none;
+}
+.moves li {
+  display: grid;
+  grid-template-columns: 36px 96px 96px;
+  padding: 3px 0;
+  font-size: 15px;
+}
+.moves .num { color: var(--muted); }
+.moves .ply.latest { font-weight: 600; }
+.moves .empty {
+  display: block;
+  color: var(--muted);
+}
+
+/* controlos */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.control {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.control legend {
+  float: left;
+  padding: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--frame);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.segmented label { position: relative; }
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.segmented span {
+  display: block;
+  min-width: 38px;
+  padding: 6px 12px;
+  text-align: center;
+  font-size: 15px;
+  cursor: pointer;
+}
+.segmented label + label span { border-left: 1px solid var(--frame); }
+.segmented input:checked + span {
+  background: var(--frame);
+  color: #fff;
+}
+.segmented input:focus-visible + span {
+  outline: 3px solid var(--last);
+  outline-offset: -3px;
+}
+.segmented input:disabled + span {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.btn {
+  flex: 1;
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--frame);
+  background: transparent;
+  border: 1px solid var(--frame);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.btn:hover { background: rgba(47, 74, 82, 0.08); }
+.btn-primary {
+  background: var(--frame);
+  color: #fff;
+}
+.btn-primary:hover { background: #243b42; }
+.btn:focus-visible {
+  outline: 3px solid var(--last);
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.credits {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- ecrãs estreitos ---------- */
+
+@media (max-width: 760px) {
+  /* telemóvel: título, tabuleiro, estado, controlos, lances */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    padding: 12px 16px 24px;
+  }
+  .side { display: contents; }
+  .title { grid-row: 1; }
+  .title h1 { font-size: 32px; }
+  .board-area { grid-row: 2; --board: 100%; width: 100%; }
+  .board-frame { padding: 6px; }
+  .promotion { inset: 6px; }
+  .status { grid-row: 3; min-height: 0; }
+  .controls { grid-row: 4; }
+  .moves { grid-row: 5; min-height: 0; max-height: 180px; }
+  .credits { grid-row: 6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-main.thinking::after { animation: none; opacity: 0.6; }
+}
