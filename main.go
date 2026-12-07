@@ -23,14 +23,14 @@ func main() {
 		log.Fatal(err)
 	}
 
-	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServer(http.FS(site)))
-	mux.HandleFunc("/api/move", handleMove)
+	router := http.NewServeMux()
+	router.Handle("/", http.FileServer(http.FS(site)))
+	router.HandleFunc("POST /api/move", handleMove)
 
-	addr := ":8080"
+	addr := ":9000"
 	if value := os.Getenv("ADDR"); value != "" {
 		addr = value
 	}
-	log.Printf("a servir em %s", addr)
-	log.Fatal(http.ListenAndServe(addr, mux))
+	log.Printf("serving at: %s", addr)
+	log.Fatal(http.ListenAndServe(addr, router))
 }

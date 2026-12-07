@@ -24,11 +24,6 @@ type moveResponse struct {
 }
 
 func handleMove(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "use POST", http.StatusMethodNotAllowed)
-		return
-	}
-
 	var req moveRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, MAX_MOVE_BODY_BYTES)).Decode(&req); err != nil {
 		http.Error(w, "invalid JSON", http.StatusBadRequest)
@@ -36,18 +31,20 @@ func handleMove(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// chess engine
-	_, err := engine.ParseFEN(req.FEN)
+	pos, err := engine.ParseFEN(req.FEN)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	//   best, ok := engine.Search(pos, req.Level)
-	//   if !ok { writeJSON(w, moveResponse{Result: "checkmate"}) ; return }
-	//   writeJSON(w, moveResponse{Move: &best})
-	//
-	// Enquanto devolver 501, o frontend usa a engine aleatória local.
+	best, ok := engine.Search(pos, req.Level)
+	if !ok {
+		writeJSON(w, moveResponse{Result: "checkmate"})
+		return
+	}
 
-	_ = req
-	http.Error(w, "engine ainda não implementada", http.StatusNotImplemented)
+	writeJSON(w, moveResponse{Move: &best})
+
+	// Enquanto devolver 501, o frontend usa a engine aleatória local.
+	// http.Error(w, "engine ainda não implementada", http.StatusNotImplemented)
 }
